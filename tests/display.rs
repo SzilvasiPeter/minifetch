@@ -2,24 +2,6 @@ use minifetch::display::fetch_from;
 use std::fs;
 use tempfile::tempdir;
 
-fn connector(root: &std::path::Path) -> std::path::PathBuf {
-    let path = root.join("card0-HDMI-A-1");
-    fs::create_dir(&path).unwrap();
-    path
-}
-
-#[test]
-fn enabled_connector_with_valid_edid_reports_display() {
-    let drm = tempdir().unwrap();
-    let entry = connector(drm.path());
-    fs::write(entry.join("enabled"), "enabled\n").unwrap();
-    fs::write(entry.join("edid"), monitor_edid()).unwrap();
-    assert_eq!(
-        fetch_from(drm.path()).as_deref(),
-        Some("DEL, 640x480 in 24\", 59 Hz"),
-    );
-}
-
 #[test]
 fn missing_drm_directory_returns_none() {
     let drm = tempdir().unwrap();
@@ -56,6 +38,12 @@ fn non_utf8_connector_name_returns_none() {
     assert_eq!(fetch_from(drm.path()), None);
 }
 
+fn connector(root: &std::path::Path) -> std::path::PathBuf {
+    let path = root.join("card0-HDMI-A-1");
+    fs::create_dir(&path).unwrap();
+    path
+}
+
 #[test]
 fn missing_enabled_file_returns_none() {
     let drm = tempdir().unwrap();
@@ -70,6 +58,36 @@ fn disabled_connector_is_ignored() {
     fs::write(entry.join("enabled"), "disabled\n").unwrap();
     fs::write(entry.join("edid"), monitor_edid()).unwrap();
     assert_eq!(fetch_from(drm.path()), None);
+}
+
+#[test]
+fn enabled_connector_without_edid_returns_none() {
+    let drm = tempdir().unwrap();
+    fs::write(connector(drm.path()).join("enabled"), "enabled\n").unwrap();
+    assert_eq!(fetch_from(drm.path()), None);
+}
+
+#[test]
+fn empty_or_malformed_edid_returns_none() {
+    let drm = tempdir().unwrap();
+    let entry = connector(drm.path());
+    fs::write(entry.join("enabled"), "enabled").unwrap();
+    for bytes in [b"".as_slice(), b"invalid EDID".as_slice()] {
+        fs::write(entry.join("edid"), bytes).unwrap();
+        assert_eq!(fetch_from(drm.path()), None);
+    }
+}
+
+#[test]
+fn enabled_connector_with_valid_edid_reports_display() {
+    let drm = tempdir().unwrap();
+    let entry = connector(drm.path());
+    fs::write(entry.join("enabled"), "enabled\n").unwrap();
+    fs::write(entry.join("edid"), monitor_edid()).unwrap();
+    assert_eq!(
+        fetch_from(drm.path()).as_deref(),
+        Some("DEL, 640x480 in 24\", 59 Hz"),
+    );
 }
 
 fn monitor_edid() -> [u8; 128] {
