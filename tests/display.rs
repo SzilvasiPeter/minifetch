@@ -56,6 +56,22 @@ fn non_utf8_connector_name_returns_none() {
     assert_eq!(fetch_from(drm.path()), None);
 }
 
+#[test]
+fn missing_enabled_file_returns_none() {
+    let drm = tempdir().unwrap();
+    fs::write(connector(drm.path()).join("edid"), monitor_edid()).unwrap();
+    assert_eq!(fetch_from(drm.path()), None);
+}
+
+#[test]
+fn disabled_connector_is_ignored() {
+    let drm = tempdir().unwrap();
+    let entry = connector(drm.path());
+    fs::write(entry.join("enabled"), "disabled\n").unwrap();
+    fs::write(entry.join("edid"), monitor_edid()).unwrap();
+    assert_eq!(fetch_from(drm.path()), None);
+}
+
 fn monitor_edid() -> [u8; 128] {
     let mut bytes = [0; 128];
     bytes[..8].copy_from_slice(&[0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x00]);
