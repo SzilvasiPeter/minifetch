@@ -20,6 +20,42 @@ fn enabled_connector_with_valid_edid_reports_display() {
     );
 }
 
+#[test]
+fn missing_drm_directory_returns_none() {
+    let drm = tempdir().unwrap();
+    assert_eq!(fetch_from(drm.path().join("missing")), None);
+}
+
+#[test]
+fn empty_drm_directory_returns_none() {
+    let drm = tempdir().unwrap();
+    assert_eq!(fetch_from(drm.path()), None);
+}
+
+#[test]
+fn ignores_names_without_a_connector_separator() {
+    let drm = tempdir().unwrap();
+    let entry = drm.path().join("card0");
+    fs::create_dir(&entry).unwrap();
+    fs::write(entry.join("enabled"), "enabled").unwrap();
+    fs::write(entry.join("edid"), monitor_edid()).unwrap();
+    assert_eq!(fetch_from(drm.path()), None);
+}
+
+// macOS filesystems reject non-UTF-8 names at creation time.
+#[cfg(target_os = "linux")]
+#[test]
+fn non_utf8_connector_name_returns_none() {
+    use std::{ffi::OsStr, os::unix::ffi::OsStrExt};
+
+    let drm = tempdir().unwrap();
+    let connector = drm.path().join(OsStr::from_bytes(b"card0-\xFF"));
+    fs::create_dir(&connector).unwrap();
+    fs::write(connector.join("enabled"), "enabled").unwrap();
+    fs::write(connector.join("edid"), monitor_edid()).unwrap();
+    assert_eq!(fetch_from(drm.path()), None);
+}
+
 fn monitor_edid() -> [u8; 128] {
     let mut bytes = [0; 128];
     bytes[..8].copy_from_slice(&[0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x00]);
