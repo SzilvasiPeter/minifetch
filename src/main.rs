@@ -1,6 +1,5 @@
 #![forbid(unsafe_code)]
 mod deskenv;
-mod display;
 mod gpu;
 mod logos;
 mod theme;
@@ -32,7 +31,7 @@ fn main() {
     let shell = Shell::detect()
         .map(|s| format!("{} {}", s.name(), s.version().unwrap_or_default()))
         .unwrap_or_default();
-    let display = display::fetch().unwrap_or_default();
+    let display = minifetch::display::fetch().unwrap_or_default();
     let desktop_env = deskenv::detect();
     let desktop_environment = desktop_env.to_string();
     let window_manager = std::env::var("XDG_SESSION_TYPE").unwrap_or_default();

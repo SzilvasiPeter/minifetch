@@ -2,10 +2,18 @@ use edid_info::base::basic::ScreenSize;
 use edid_info::base::descriptor::monitor::DisplayDescriptor::ProductName;
 use edid_info::base::descriptors::Descriptor::{Display, Timing};
 use edid_info::edid::Edid;
-use std::fs;
+use std::{fs, path::Path};
 
+/// Look up display information under the system DRM directory.
+#[must_use]
 pub fn fetch() -> Option<String> {
-    let dir = fs::read_dir("/sys/class/drm").ok()?;
+    fetch_from("/sys/class/drm")
+}
+
+/// Look up display information under an alternate DRM directory.
+#[must_use]
+pub fn fetch_from(root: impl AsRef<Path>) -> Option<String> {
+    let dir = fs::read_dir(root).ok()?;
     for entry in dir.flatten() {
         let path = entry.path();
         let name = path.file_name()?.to_str()?;
